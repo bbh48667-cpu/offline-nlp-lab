@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>检索实验 01 · 证据是否充分</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f9f6;color:#172f39;font:16px/1.75 "Segoe UI","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{max-width:1000px;margin:auto;padding:36px 30px 85px}
+header{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-between;border-bottom:1px solid #aec4be;padding-bottom:14px;align-items:center}
+header b,.eyebrow{font-weight:650;color:#07695f;letter-spacing:.07em;font-size:14px}
+small,header span,.sub{color:#4d646d;font-size:14px}
+h1,h2{line-height:1.35;margin:.5em 0}
+h1{font-size:clamp(26px,3.8vw,38px);letter-spacing:-.03em}
+h2{font-size:24px}h3{font-size:17px;margin:14px 0 4px}
+p{margin:10px 0}
+mark{color:#743806;background:#ffe5bc;padding:2px}
+section{margin-top:35px}
+.demo,.console{border:1px solid #cbdcd6;background:white;border-radius:10px;margin-top:16px;overflow:hidden}
+.pair{display:grid;grid-template-columns:1fr 1fr}
+.pair>div{padding:19px 23px}
+.pair>div+div{border-left:1px solid #cbdcd6}
+.n{font-size:26px;font-weight:600;color:#0c665a;font-variant-numeric:tabular-nums}
+.demo footer{background:#e7f1ed;padding:14px 22px}
+.warn{color:#a54b0e}
+.formula{font-family:Consolas,monospace;font-size:.97em;background:#e7eeed;padding:2px 5px;border-radius:3px}
+details{margin-top:14px}summary{color:#0c635b;cursor:pointer;font-weight:600}
+.filters{display:grid;grid-template-columns:1.5fr .8fr 1.55fr;gap:16px;align-items:end}
+.console{padding:20px 22px}
+label{font-size:14px;font-weight:600;color:#374e57;display:block}
+select,input{color:#19373b;accent-color:#08685f;font:inherit;width:100%;margin:5px 0 0;min-width:0}
+select{border:1px solid #acbfbc;background:white;border-radius:5px;padding:8px}
+input[type=range]{display:block;height:40px}
+output{font-variant-numeric:tabular-nums}
+#theta{float:right}
+#totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:18px 0;padding:15px 0 20px;border-top:1px solid #d6e0df;border-bottom:1px solid #d6e0df}
+.metric{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;font-size:14px}
+.track{background:#e7eeec;height:7px;border-radius:3px;overflow:hidden;width:100%;margin-top:6px}
+.fill{height:100%;background:#0e786c}.risk .fill{background:#b0591a}.risk .n{color:#a54b0e}
+#outcome{margin-top:13px}
+#hits article{margin-top:13px;padding:12px 16px;border-left:3px solid #2c8273;background:#f2f7f5}
+#hits article.other{border-left-color:#a96520;background:#fff7eb}
+#hits article p{margin:4px 0 0}
+#hits strong{font-size:14px}
+#q{font-weight:400;font-size:16px}
+pre{background:#17333c;color:#ecf9f6;border-radius:8px;padding:18px 20px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+code{font-family:Consolas,"Microsoft YaHei",monospace}
+a{color:#096960;text-underline-offset:3px}
+@media(max-width:700px){main{padding:22px 15px 50px}.pair,.filters{grid-template-columns:1fr}.pair>div+div{border:0;border-top:1px solid #cbdcd6}.console,.pair>div{padding:14px}#totals{grid-template-columns:1fr;gap:10px}#q{font-size:14px}.filters{gap:8px}h2{font-size:21px}}
+</style></head>
+<body><main>
+<header><b>离线笔记助手　/　检索实验 01</b><span>3 篇笔记　·　6 段原文　·　18 道人工设计的问题</span></header>
+<section>
+<h1>为什么加了“外部”，检索结果却没变？</h1>
+<p>样例笔记只写了训练集、验证集和测试集的划分。我们只给问题增加一个限定词，检查检索器是否保留了这个信息。</p>
+<div class="demo"><div class="pair">
+<div><small>Q03　有依据</small><h3>验证集有多少条样本？</h3><div class="n">0.2594</div><span class="sub">首条候选为《数据划分》第 1 段</span><p>该段明确记录了验证集有 150 条样本。</p></div>
+<div><small class="warn">Q18　缺依据</small><h3><mark>外部</mark>验证集有多少条样本？</h3><div class="n">0.2594</div><span class="sub">首条候选仍为《数据划分》第 1 段</span><p>笔记没有说明外部验证集的规模，不能沿用 150 这个数。</p></div>
+</div><footer>默认模型的两条查询向量各有 <b>8</b> 个非零分量，逐维比较有 <b>0</b> 个分量不同。两个分数相同与显示精度无关。</footer></div>
+<p>索引只从六段原文学习词表。按连续两字和三字切分后，新增的“外部”“部验”“外部验”“部验证”都在词表外，转换时被丢弃。任何仅依赖这组分数的阈值规则都会对两题作出相同选择。下游判断需要同时看<strong>原始问题和证据</strong>。</p>
+<details><summary>展开数学推导与代码对应关系</summary>
+<p>段落是文档单位。对片段 t 和段落 d，权重为 <span class="formula">tf(t,d) × [1 + ln((1+N)/(1+df(t)))]</span>。这里 N = 6，tf 是出现次数，df 是含有该片段的段落数。IDF 会下调常见片段相对稀有片段的影响。</p>
+<p>默认模型用 <code>fit_transform</code> 得到按行归一化的段落矩阵 X，形状为 6 × 494。问题用同一个词表做 <code>transform</code> 得到 1 × 494 的行向量 q。对非零向量，<code>X @ q.T</code> 的六个点积就是余弦相似度。若 q 全零，本程序返回空列表。</p>
+<p>设两个问题分别为 q₁ 和 q₂。只要向量化结果相同，<code>X @ q₁.T = X @ q₂.T</code>，扩大 K 或更换阈值都无法从分数里还原丢掉的限定词。相似度也没有经过概率校准。</p>
+</details>
+</section>
+<section>
+<div class="eyebrow">对照实验</div>
+<h2>保留更多候选，代价有多大？</h2>
+<p>先把 K 从 1 改成 2，观察多段证据题 Q07。再把阈值调到 0.20，对比改写题和缺依据题。切换方法时将阈值复原到 0，避免把不同方法的分数当作同一种尺度。</p>
+<div class="console">
+<div class="filters">
+<label>特征与权重<select id="method"><option value="tfidf">连续 2–3 字 · TF-IDF</option><option value="tf">连续 2–3 字 · 仅词频</option><option value="char">单字 · TF-IDF</option></select></label>
+<label>至多取 K 段<select id="k"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label>最小相似度 <output id="theta">0.00</output><input id="t" type="range" min="0" max="1" step="0.01" value="0" aria-label="最小相似度"></label>
+</div>
+<div id="totals" aria-live="polite"></div>
+<label>逐题排查<select id="q"></select></label>
+<div id="outcome" aria-live="polite"></div><div id="hits"></div>
+</div>
+<p class="sub">前两项统计找齐全部标注证据的题数。Q07 和 Q17 必须同时返回两段才算找齐。第三项统计没有已知答案却返回非空候选的题数，它衡量的是检索行为，不能直接推断模型会答错几次。零分一律不返回。</p>
+<details><summary>怎样解释这次对比？</summary>
+<p>原题为 Q01–Q07，改写题为 Q11–Q17，缺依据题为 Q08–Q10 和 Q18。改写题覆盖近义替换和更宽泛的表达。两组共享证据，不能视为独立的随机样本。</p>
+<p>固定连续 2–3 字特征，比较词频和 TF-IDF，研究 IDF 的影响。固定 TF-IDF，比较单字与连续 2–3 字，研究特征粒度。默认 K=2 时单字法能找齐全部改写题，但也给所有缺依据题返回候选。只有 6 段原文，这个结果只供排查，不能用于给通用检索方法排名。</p>
+<p>近似匹配无法判定一句话是否有证据。接入本地语言模型后，要额外检查实验序号、限定条件、数值和单位，再分别评估引用准确率和无依据问题的拒答率。</p></details>
+</section>
+<section><div class="eyebrow">本机复现</div>
+<h2>用真实笔记提出新问题</h2>
+<p>本页内置了 Python 对样例的检索分数，离线重算筛选结果。网页不会扫描你的电脑。以下命令可在项目目录的 PowerShell 中运行，读取当时的 notes 文件夹。</p>
+<pre><code>python retrieval.py "外部验证集有多少条样本？" --explain
+python retrieval.py "调参时应该参考哪部分数据？" -k 2 --method char
+python experiment.py</code></pre>
+<p>也可以直接请 Codex 执行。建议保留本组作为开发集，用自己的笔记另建一组未参与调参的评测题。每个可回答问题都配一个只改动时间、对象或单位的对照问题，并人工确认新问题确实缺少依据。</p>
+<p class="sub">样例快照　/　Python 3.13.9　·　scikit-learn 1.7.2　·　仅检索，未调用语言模型</p>
+</section>
+</main>
+<script type="application/json" id="experiment">{"q":[["第一次实验的学习率是多少？",["训练记录.md#1"]],["第二次实验的前三轮训练损失如何变化？",["训练记录.md#2"]],["验证集有多少条样本？",["数据划分.md#1"]],["用哪个集合比较候选学习率？",["数据划分.md#2"]],["笔记怎么分段和定位原文？",["检索设计.md#1"]],["每次检索最多返回几段原文？",["检索设计.md#2"]],["第一次实验和第二次实验的学习率分别是多少？",["训练记录.md#1","训练记录.md#2"]],["第三次实验的学习率是多少？",[]],["这两次实验用的显卡型号是什么？",[]],["明天会下雨吗？",[]],["首次试验把学习率设为多少？",["训练记录.md#1"]],["第二次试验中，开头三个回合的损失是否持续降低？",["训练记录.md#2"]],["有多少个样本用于验证？",["数据划分.md#1"]],["调参时应该参考哪部分数据？",["数据划分.md#2"]],["该怎样切开笔记并标记每一块，方便查回出处？",["检索设计.md#1"]],["一次查询最多能取回多少个片段？",["检索设计.md#2"]],["两次试验的学习率各是多少？",["训练记录.md#1","训练记录.md#2"]],["外部验证集有多少条样本？",[]]],"scores":{"tfidf":[[["训练记录.md#1",0.416250511426604],["训练记录.md#2",0.1497857457748723],["数据划分.md#2",0.03904057633277705]],[["训练记录.md#2",0.3205345642073379],["训练记录.md#1",0.3126194417596103],["数据划分.md#2",0.009351830516142948],["数据划分.md#1",0.006215275609416281]],[["数据划分.md#1",0.2594365863167409],["数据划分.md#2",0.07861079221243603]],[["数据划分.md#2",0.27625090308078487],["训练记录.md#2",0.06719948544046539],["数据划分.md#1",0.058359805854613894],["训练记录.md#1",0.044637050284423996]],[["检索设计.md#1",0.1767773558088131],["检索设计.md#2",0.09105283995516145]],[["检索设计.md#2",0.4104364944870892],["检索设计.md#1",0.019608490597639593]],[["训练记录.md#1",0.33398446758124223],["训练记录.md#2",0.2596074396264513],["数据划分.md#2",0.03128737618380352]],[["训练记录.md#1",0.3540044076708844],["训练记录.md#2",0.17612321183630789],["数据划分.md#2",0.045905247259000075]],[["训练记录.md#2",0.26992623069832733],["训练记录.md#1",0.0900342351674017]],[],[["训练记录.md#2",0.24299118138640202],["训练记录.md#1",0.06750775200562278],["数据划分.md#2",0.06365206265976214]],[["训练记录.md#2",0.1400120615225743],["训练记录.md#1",0.03405768232791754],["数据划分.md#1",0.03173911642164937]],[["数据划分.md#1",0.14177448566254577],["数据划分.md#2",0.05367498082595214]],[["数据划分.md#1",0.06860660524124473]],[["检索设计.md#1",0.13387695076843428],["检索设计.md#2",0.12023040705489127]],[["训练记录.md#1",0.0774155730558261],["检索设计.md#2",0.07330994489530009]],[["训练记录.md#1",0.234639945251445],["训练记录.md#2",0.12588414530433362],["数据划分.md#2",0.05850000611995445]],[["数据划分.md#1",0.2594365863167409],["数据划分.md#2",0.07861079221243603]]],"tf":[[["训练记录.md#1",0.4062616689884987],["训练记录.md#2",0.2163303724150848],["数据划分.md#2",0.07312724241271307]],[["训练记录.md#1",0.3525221193913853],["训练记录.md#2",0.3490318100401302],["数据划分.md#2",0.022473328748774737],["数据划分.md#1",0.015109947130387486]],[["数据划分.md#1",0.2628001654121231],["数据划分.md#2",0.10660035817780521]],[["数据划分.md#2",0.2954684201426395],["训练记录.md#2",0.11919222997935175],["训练记录.md#1",0.0790020979724585],["数据划分.md#1",0.05417952328730774]],[["检索设计.md#1",0.19738550848793074],["检索设计.md#2",0.1184697755518185]],[["检索设计.md#2",0.4103913408340618],["检索设计.md#1",0.028490144114909487]],[["训练记录.md#1",0.3351775152257363],["训练记录.md#2",0.30903265830486903],["数据划分.md#2",0.05698028822981897]],[["训练记录.md#1",0.3552655235637279],["训练记录.md#2",0.2473832452658204],["数据划分.md#2",0.08362420100070908]],[["训练记录.md#2",0.28093878027715363],["训练记录.md#1",0.11172583840857879]],[],[["训练记录.md#2",0.28093878027715363],["数据划分.md#2",0.11396057645963795],["训练记录.md#1",0.11172583840857879]],[["训练记录.md#2",0.13296449906290672],["训练记录.md#1",0.044065264923923174],["数据划分.md#1",0.03021989426077497]],[["数据划分.md#1",0.14334554477024897],["数据划分.md#2",0.07106690545187014]],[["数据划分.md#1",0.06757373783994859]],[["检索设计.md#1",0.16116459280507603],["检索设计.md#2",0.14509525002200233]],[["检索设计.md#2",0.07254762501100116],["训练记录.md#1",0.06967330142916177]],[["训练记录.md#1",0.2438565550020662],["训练记录.md#2",0.18395591592967284],["数据划分.md#2",0.10660035817780521]],[["数据划分.md#1",0.2628001654121231],["数据划分.md#2",0.10660035817780521]]],"char":[[["训练记录.md#1",0.35171587357553874],["训练记录.md#2",0.2802565204171564],["数据划分.md#2",0.08699848582261327],["检索设计.md#2",0.08298205484763216],["检索设计.md#1",0.041618992509167],["数据划分.md#1",0.023719906915934022]],[["训练记录.md#2",0.3756956359826932],["训练记录.md#1",0.34565376686218147],["数据划分.md#1",0.057614093888286456],["数据划分.md#2",0.05006028143310691],["检索设计.md#1",0.037707365213504394],["检索设计.md#2",0.024359469797685614]],[["数据划分.md#1",0.5555144871227019],["数据划分.md#2",0.16492009273961367],["检索设计.md#2",0.13354264653673723],["检索设计.md#1",0.046046522466254985],["训练记录.md#2",0.03219135099908935],["训练记录.md#1",0.020631211357027474]],[["数据划分.md#2",0.4824757777880833],["数据划分.md#1",0.17189303521220406],["训练记录.md#2",0.09672010968883518],["训练记录.md#1",0.061987240781590305]],[["检索设计.md#1",0.4888495155481359],["检索设计.md#2",0.21123585193430205],["数据划分.md#2",0.07882195200885062],["训练记录.md#2",0.031130329411998527]],[["检索设计.md#2",0.46793787199394427],["检索设计.md#1",0.3088372916806631],["训练记录.md#2",0.07350679268679061],["训练记录.md#1",0.04710998852273329],["数据划分.md#2",0.02326488747035867]],[["训练记录.md#2",0.3264610179952607],["训练记录.md#1",0.32573297595921363],["检索设计.md#1",0.09600694494782604],["数据划分.md#2",0.09301160973153982],["检索设计.md#2",0.07267961206805945],["数据划分.md#1",0.023536597922376598]],[["训练记录.md#1",0.3365999077669839],["训练记录.md#2",0.31161440572156823],["数据划分.md#2",0.0903460936394068],["检索设计.md#2",0.08617511473637468],["检索设计.md#1",0.04322044641188014],["数据划分.md#1",0.04140505507730077]],[["数据划分.md#2",0.22219034750722289],["训练记录.md#2",0.19484479750131875],["训练记录.md#1",0.18895446876717562],["检索设计.md#1",0.1415974167377375],["检索设计.md#2",0.06303299994389153],["数据划分.md#1",0.011571112438495842]],[["训练记录.md#1",0.11624663309043717],["训练记录.md#2",0.09069114031934822]],[["训练记录.md#2",0.3520736070713385],["训练记录.md#1",0.18331978942695115],["数据划分.md#2",0.12836316916000307],["检索设计.md#2",0.08717708920096233],["数据划分.md#1",0.04872331622417209]],[["训练记录.md#2",0.25859663302336255],["训练记录.md#1",0.24063225515124825],["检索设计.md#2",0.13302141751663396],["检索设计.md#1",0.11426372367674494],["数据划分.md#1",0.09612055761879448],["数据划分.md#2",0.03795543379226693]],[["数据划分.md#1",0.3097651287538442],["数据划分.md#2",0.15951385810740612],["检索设计.md#2",0.1299528884662389],["检索设计.md#1",0.0448087465203054],["训练记录.md#2",0.031326015729449964],["训练记录.md#1",0.020076624044332036]],[["数据划分.md#2",0.13806729270656742],["检索设计.md#2",0.12986151506515095],["检索设计.md#1",0.06110626185349453],["数据划分.md#1",0.04474082248728561]],[["检索设计.md#1",0.3318435102883704],["检索设计.md#2",0.3126410027716602],["训练记录.md#1",0.05399444855998798],["数据划分.md#1",0.05086098156412325],["数据划分.md#2",0.042241857997246064],["训练记录.md#2",0.017515944502461748]],[["检索设计.md#2",0.2591771838368469],["检索设计.md#1",0.1545791506306779],["训练记录.md#1",0.09635497091605785],["训练记录.md#2",0.07358319662288927],["数据划分.md#1",0.031289128116694105],["数据划分.md#2",0.023289069303229572]],[["训练记录.md#1",0.24525338360543752],["训练记录.md#2",0.24222069783495886],["数据划分.md#2",0.13173251183239737],["检索设计.md#2",0.13013239594986387],["数据划分.md#1",0.050002230959364055],["检索设计.md#1",0.04487064206897063]],[["数据划分.md#1",0.5555144871227019],["数据划分.md#2",0.16492009273961367],["检索设计.md#2",0.13354264653673723],["检索设计.md#1",0.046046522466254985],["训练记录.md#2",0.03219135099908935],["训练记录.md#1",0.020631211357027474]]]},"groups":{"原题":[0,1,2,3,4,5,6],"改写":[10,11,12,13,14,15,16],"缺依据":[7,8,9,17]},"notes":{"数据划分.md#1":"练习数据集共有 1000 条样本。训练集有 700 条，验证集有 150 条，测试集有 150 条。三个集合没有重复样本。","数据划分.md#2":"训练集用来更新模型参数。验证集用来比较候选学习率和选择模型。测试集留到方案确定后再做最终评估。","检索设计.md#1":"笔记以空行分段。每段保留文件名和从 1 开始的段落序号，这样可以按出处回到原文。","检索设计.md#2":"初版每次检索最多返回两段原文。找不到足够证据时，助手回答“笔记中没有足够依据”，并且不编造出处。","训练记录.md#1":"第一次实验的学习率是 0.1。前三轮训练损失依次为 0.80、1.05、0.92，先上升后下降。","训练记录.md#2":"第二次实验把学习率改为 0.01，其他设置保持不变。前三轮训练损失依次为 0.80、0.62、0.51，连续下降。这两次实验不足以确定最优学习率。"}}</script>
+<script>
+const data=JSON.parse(document.querySelector('#experiment').textContent)
+const el=id=>document.getElementById(id)
+const {q,groups,notes,scores}=data
+const method=el('method'), k=el('k'), threshold=el('t'), query=el('q')
+q.forEach(([word],i)=>query.add(new Option('Q'+String(i+1).padStart(2,'0')+'　'+word,i)))
+query.value='6'
+function put(parent,tag,text,style=''){
+  const node=document.createElement(tag)
+  node.className=style
+  node.textContent=text
+  parent.append(node)
+  return node
+}
+function render(){
+ const min=Number(threshold.value)
+ el('theta').textContent=min.toFixed(2)
+ const hits=scores[method.value].map(row=>row.slice(0,+k.value).filter(h=>h[1]>=min))
+ const covered=i=>q[i][1].every(ref=>hits[i].some(h=>h[0]===ref))
+ el('totals').replaceChildren()
+ for(const [category,ids] of Object.entries(groups)){
+  const risk=category==='缺依据'
+  const count=ids.filter(i=>risk?hits[i].length:covered(i)).length
+  const metric=put(el('totals'),'div','',risk?'metric risk':'metric')
+  put(metric,'span',risk?'缺依据仍有候选':category+'找齐')
+  put(metric,'b',count+' / '+ids.length,'n')
+  put(put(metric,'div','','track'),'div','','fill').style.width=(count/ids.length*100)+'%'
+ }
+ const i=Number(query.value)
+ const required=q[i][1]
+ const found=hits[i]
+ const msg=required.length?(covered(i)?'找齐证据':'证据未找齐'):(found.length?'缺依据，仍有候选':'缺依据，未返回候选')
+ el('outcome').replaceChildren()
+ put(el('outcome'),'b',msg)
+ put(el('outcome'),'div','人工标注　'+(required.join('、')||'现有原文无法回答'),'sub')
+ el('hits').replaceChildren()
+ found.forEach(([ref,score],j)=>{
+   const gold=required.includes(ref)
+   const item=put(el('hits'),'article','',gold?'':'other')
+   put(item,'strong',(j+1)+'.　'+ref+'　·　'+score.toFixed(4)+'　·　'+(gold?'标注证据':'未标为证据'))
+   put(item,'p',notes[ref])
+ })
+ if(!found.length)put(el('hits'),'p','当前设置没有保留候选段落。')
+}
+method.addEventListener('change',()=>{threshold.value='0';render()})
+for(const control of [k,threshold,query])control.addEventListener('input',render)
+render()
+</script>
+</body>
+</html>
